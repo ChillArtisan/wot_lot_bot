@@ -1,9 +1,16 @@
 {% extends "base.html.j2" %}
 {% from "cells.j2" import cell %}
 {% block kind %}list{% endblock %}
+{% block bar %}
+    <div class="title">
+      <h1>{{ title }}</h1>
+      <div class="chips">{% for chip in chips %}<span class="chip">{{ chip }}</span>{% endfor %}</div>
+    </div>
+    <div class="page"><span class="cur">{{ sheet }}</span> / {{ sheet_total }}</div>
+{% endblock %}
 {% block body %}
   <main class="table{% if dense %} dense{% endif %}" style="--cols: {{ cols }}; --rows: {{ rows }}">
     {% for c in cells %}{{ cell(c) }}{% endfor %}
-    {% for _ in range(cols * rows - cells | length) %}<div class="cell"></div>{% endfor %}
+    {% for _ in range(cols * rows - cells | length) %}<div class="cell empty"></div>{% endfor %}
   </main>
 {% endblock %}

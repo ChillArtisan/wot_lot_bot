@@ -159,7 +159,7 @@ def test_blitz_slides(raw):
         "blitz-04-premium-1.png", "blitz-05-premium-2.png", "blitz-06-hangar-1.png",
         "blitz-07-hangar-2.png"]
     cover = slides[0].html
-    assert "учётной записи Tanks Blitz" in cover
+    assert "<h1>Tanks Blitz</h1>" in cover and "theme-blitz" in cover
     assert "Серебро" in cover and "Кредиты" not in cover
     assert "Игровой клиент" not in cover
     for slide in slides:
@@ -167,11 +167,11 @@ def test_blitz_slides(raw):
         assert "987654321" not in slide.html
         assert "SHOP" in slide.html
     hangar = "".join(s.html for s in slides if "hangar" in s.name)
-    assert hangar.count('class="pstamp">колл<') == 3
-    assert hangar.count('class="pstamp">прем<') == 23
-    # A premium sheet stamps nothing: all of it is premium, and no collectible is.
+    assert hangar.count('class="mark">колл<') == 3
+    assert hangar.count('class="mark">прем<') == 23
+    # A premium sheet tags nothing: all of it is premium, and no collectible is.
     premium = "".join(s.html for s in slides if "premium" in s.name)
-    assert 'class="pstamp"' not in premium
+    assert 'class="mark"' not in premium
 
 
 def test_blitz_lot_text(raw):

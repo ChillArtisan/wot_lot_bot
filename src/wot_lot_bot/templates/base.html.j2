@@ -8,41 +8,34 @@
 {{ css | safe }}
 </style>
 </head>
-<body>
+<body class="theme-{{ theme }}">
 <svg class="defs" width="0" height="0" aria-hidden="true">
-  {# Tank pictures carry a faint shadow out to their edges; dropping the
-     weakest alpha removes the box it draws on paper. #}
-  <filter id="clean">
-    <feComponentTransfer><feFuncA type="linear" slope="1.12" intercept="-0.12"/></feComponentTransfer>
-  </filter>
-  {# Rubber-stamp ink: speckled where the stamp missed, slightly wobbly. #}
-  <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
-    <feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" seed="11" result="grain"/>
-    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 1.9" result="mask"/>
-    <feComposite in="SourceGraphic" in2="mask" operator="in" result="ink"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="1" seed="4" result="wobble"/>
-    <feDisplacementMap in="ink" in2="wobble" scale="3"/>
-  </filter>
+  <defs>
+    <radialGradient id="g-gold" cx="38%" cy="32%" r="75%">
+      <stop offset="0" stop-color="#FFF1A8"/><stop offset=".45" stop-color="#F7C531"/><stop offset="1" stop-color="#B9780E"/>
+    </radialGradient>
+    <radialGradient id="g-silver" cx="38%" cy="32%" r="75%">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#C9D0D8"/><stop offset="1" stop-color="#6E7884"/>
+    </radialGradient>
+  </defs>
+  <symbol id="i-gold" viewBox="0 0 32 32">
+    <circle cx="16" cy="16" r="14" fill="url(#g-gold)"/>
+    <circle cx="16" cy="16" r="9.5" fill="none" stroke="#A86A08" stroke-opacity=".55" stroke-width="2"/>
+  </symbol>
+  <symbol id="i-credits" viewBox="0 0 32 32">
+    <circle cx="16" cy="16" r="14" fill="url(#g-silver)"/>
+    <circle cx="16" cy="16" r="9.5" fill="none" stroke="#56606B" stroke-opacity=".55" stroke-width="2"/>
+  </symbol>
+  <symbol id="i-premium" viewBox="0 0 32 32">
+    <path d="M16 2.5l4.1 8.6 9.4 1.2-6.9 6.5 1.8 9.3L16 23.5l-8.4 4.6 1.8-9.3-6.9-6.5 9.4-1.2z" fill="url(#g-gold)"/>
+  </symbol>
 </svg>
-<div class="sheet {% block kind %}{% endblock %}">
-  <header class="head">
-    <div>
-      <h1>{{ title }}</h1>
-      <p class="sub">{{ sub }}</p>
-    </div>
-    <div class="sheetno">Лист <span class="typed">{{ sheet }}</span> из <span class="typed">{{ sheet_total }}</span></div>
+<div class="screen {% block kind %}{% endblock %}">
+  <header class="bar">
+{% block bar %}{% endblock %}
+    {% if tag.name %}<div class="tag" style="font-size: {{ tag.size }}px">{{ tag.name }}</div>{% endif %}
   </header>
 {% block body %}{% endblock %}
-  <svg class="stamp" viewBox="0 0 240 240" aria-hidden="true">
-    <defs><path id="ring" d="M120,120 m-91,0 a91,91 0 1,1 182,0 a91,91 0 1,1 -182,0"/></defs>
-    <circle cx="120" cy="120" r="114" fill="none" stroke="currentColor" stroke-width="5"/>
-    <circle cx="120" cy="120" r="106" fill="none" stroke="currentColor" stroke-width="1.5"/>
-    <circle cx="120" cy="120" r="72" fill="none" stroke="currentColor" stroke-width="2.5"/>
-    <text class="ring" fill="currentColor"><textPath href="#ring" textLength="566" lengthAdjust="spacing">{{ stamp.ring }}</textPath></text>
-    <text class="name" x="120" y="114" text-anchor="middle" fill="currentColor" style="font-size: {{ stamp.name_size }}px">{{ stamp.name }}</text>
-    <line x1="62" y1="127" x2="178" y2="127" stroke="currentColor" stroke-width="2"/>
-    <text class="date" x="120" y="155" text-anchor="middle" fill="currentColor">{{ stamp.date }}</text>
-  </svg>
 </div>
 </body>
 </html>

@@ -1,28 +1,38 @@
 {% extends "base.html.j2" %}
 {% from "cells.j2" import cell %}
 {% block kind %}cover{% endblock %}
-{% block body %}
-  <main class="cover-body">
-    <section class="form">
-      {% for row in rows %}
-      <div class="row">
-        {% for label, value in row %}
-        <div class="f"><span class="l">{{ label }}</span><span class="typed v">{{ value }}</span></div>
-        {% endfor %}
+{% block bar %}
+    <div class="game">
+      <h1>{{ game_title }}</h1>
+      {% if region %}<p class="region">{{ region }}</p>{% endif %}
+    </div>
+    <div class="money">
+      {% for icon, label, value in money %}
+      <div class="coin">
+        <svg aria-hidden="true"><use href="#i-{{ icon }}"/></svg>
+        <div><span class="l">{{ label }}</span><span class="v">{{ value }}</span></div>
       </div>
       {% endfor %}
-      <div class="tally">
-        {% for label, value in tally %}
-        <div class="t"><span class="l">{{ label }}</span><span class="typed n">{{ value }}</span></div>
-        {% endfor %}
-      </div>
+    </div>
+{% endblock %}
+{% block body %}
+  <main class="hangar">
+    <section class="stats rows-{{ stat_rows }}" style="--cols: {{ stat_cols }}; --rows: {{ stat_rows }}">
+      {% for label, value in stats %}
+      <div class="panel tile"><span class="l">{{ label }}</span><span class="v">{{ value }}</span></div>
+      {% endfor %}
     </section>
-    <section class="photos">
-      <div class="ph-title">Фотографии машин</div>
-      <div class="ph-grid">
-        {% for c in hero %}{{ cell(c) }}{% endfor %}
-        {% for _ in range(4 - hero | length) %}<div class="cell"></div>{% endfor %}
-      </div>
+    <section class="tally">
+      {% for label, value in tally %}
+      <div class="panel tile"><span class="l">{{ label }}</span><span class="v">{{ value }}</span></div>
+      {% endfor %}
     </section>
   </main>
+  <section class="carousel">
+    <div class="carousel-head"><h2>Лучшие машины</h2><span class="date">Данные на {{ date }}</span></div>
+    <div class="cards">
+      {% for c in hero %}{{ cell(c) }}{% endfor %}
+      {% for _ in range(6 - hero | length) %}<div class="cell empty"></div>{% endfor %}
+    </div>
+  </section>
 {% endblock %}

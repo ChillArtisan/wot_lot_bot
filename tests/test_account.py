@@ -85,9 +85,9 @@ def test_pages_are_evened_out(raw):
     account = from_item(raw)
     slides = build_slides(account, {}, now=NOW)
     # 14 tops → 7 + 7, 16 premiums → 8 + 8; the rest of each 4x2 table stays blank
-    assert slides[1].html.count('<figure class="cell"') == 7
-    assert slides[3].html.count('<figure class="cell"') == 8
-    assert slides[1].html.count('class="cell"') == 8
+    assert slides[1].html.count('<figure class="cell ') == 7
+    assert slides[3].html.count('<figure class="cell ') == 8
+    assert slides[1].html.count('class="cell') == 8
 
 
 def test_no_tops_no_premium_slides():
@@ -98,9 +98,9 @@ def test_no_tops_no_premium_slides():
 
 def test_hero_mixes_tops_and_premiums(raw):
     hero = hero_tanks(from_item(raw))
-    assert len(hero) == 4
-    assert sum(t.tier == 10 for t in hero) == 2
-    assert sum(t.is_premium for t in hero) == 2
+    assert len(hero) == 6
+    assert sum(t.tier == 10 for t in hero) == 3
+    assert sum(t.is_premium for t in hero) == 3
 
 
 def test_tank_names_are_escaped():
@@ -123,8 +123,8 @@ def test_many_premiums_switch_to_dense_grid():
     slides = build_slides(from_item({"wot_battle_count": 1, "wotTanks": tanks}), {}, now=NOW)
     premium = [s for s in slides if "premium" in s.name]
     assert len(premium) == 1 and 'class="table dense"' in premium[0].html
-    # every tank on a premium sheet is premium: no "прем" stamp on each
-    assert 'class="pstamp"' not in premium[0].html
+    # every tank on a premium sheet is premium: no "прем" tag on each
+    assert 'class="mark"' not in premium[0].html
 
 
 def test_nation_from_picture_name():
@@ -135,22 +135,34 @@ def test_nation_from_picture_name():
     assert [t.nation for t in account.tanks] == ["США", ""]
 
 
-@pytest.mark.parametrize("watermark, ring_has_name", [("SHOP", True), ("", False), ("A" * 30, False)])
-def test_stamp_carries_shop_name_and_date(raw, watermark, ring_has_name):
+@pytest.mark.parametrize("watermark, size", [("SHOP", 22), ("", None), ("A" * 28, 13)])
+def test_tag_carries_shop_name(raw, watermark, size):
     slides = build_slides(from_item(raw), {}, watermark=watermark, now=NOW)
-    cover = slides[0].html
-    assert "27.10.2026" in cover
-    assert ("МАГАЗИН " in cover) is ring_has_name
-    if watermark:
-        assert watermark in cover
+    assert "Данные на 27.10.2026" in slides[0].html
+    for slide in slides:
+        if watermark:
+            assert f'<div class="tag" style="font-size: {size}px">{watermark}</div>' in slide.html
+        else:
+            assert 'class="tag"' not in slide.html
 
 
-def test_form_pair_splits_when_too_long():
-    from wot_lot_bot.slides import _form_rows
-    rows = _form_rows([
-        [("Игровой клиент", "Lesta Game Center"), ("Клан", "[SYNTH]")],
-        [("Золото", "138"), ("Кредиты", "7 236 043")],
-        [("Личный рейтинг", ""), ("Премиум-аккаунт", "нет")],
-    ])
-    assert rows == [[("Игровой клиент", "Lesta Game Center")], [("Клан", "[SYNTH]")],
-                    [("Золото", "138"), ("Кредиты", "7 236 043")], [("Премиум-аккаунт", "нет")]]
+def test_cover_drops_empty_stats():
+    from wot_lot_bot.slides import _stats
+    account = from_item({"wot_battle_count": 0, "wot_gold": 5})
+    assert _stats(account) == []
+    account = from_item({"wot_battle_count": 12, "wot_win_count": 6})
+    assert _stats(account) == [("Проведено боёв", "12"), ("Процент побед", "50,00 %")]
+
+
+def test_cards_carry_flag_and_name_colour():
+    tanks = [
+        {"tank_id": 1, "name": "IS-7", "tier": 10, "is_premium": 0,
+         "image_url": "//x.test/vehicle/ussr-R45_IS-7.png"},
+        {"tank_id": 2, "name": "Odd", "tier": 8, "is_premium": 1, "image_url": "//x.test/odd.png"},
+    ]
+    hangar = build_slides(from_item({"wot_battle_count": 1, "wotTanks": tanks}), {1: "data:image/png;base64,AA"},
+                          now=NOW)[-1].html
+    assert '<figure class="cell n-ussr">' in hangar
+    assert '<figure class="cell n-none prem">' in hangar
+    # a tank without a picture gets the silhouette, which is never scaled up
+    assert hangar.count('class="ph"') == 1

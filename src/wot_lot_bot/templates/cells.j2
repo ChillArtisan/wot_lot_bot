@@ -1,9 +1,9 @@
 {% macro cell(c) -%}
-<figure class="cell">
+<figure class="cell n-{{ c.flag }}{% if c.kind %} {{ c.kind }}{% endif %}">
+  <span class="flag"></span>
+  <img src="{{ c.image }}" alt=""{% if c.placeholder %} class="ph"{% endif %}>
   <span class="tier">{{ c.tier }}</span>
-  {% if c.nation %}<span class="nation">{{ c.nation }}</span>{% endif %}
-  <img src="{{ c.image }}" alt="">
-  <figcaption class="typed">{{ c.name }}</figcaption>
-  {% if c.mark %}<span class="pstamp">{{ c.mark }}</span>{% endif %}
+  <figcaption>{{ c.name }}</figcaption>
+  {% if c.mark %}<span class="mark">{{ c.mark }}</span>{% endif %}
 </figure>
 {%- endmacro %}
