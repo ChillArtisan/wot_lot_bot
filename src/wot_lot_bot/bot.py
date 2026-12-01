@@ -6,7 +6,8 @@ Slides go as documents so Telegram does not recompress them.
 A Lolz item may hold a World of Tanks and a Tanks Blitz account at once. Then
 the bot asks which game the slides are for; the answer button carries only
 the game and the item ID, and the item is fetched again, so no item data
-waits in memory between the two steps.
+waits in memory between the two steps. A PayGame offer takes ten pictures at
+most, so two games share them.
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ from aiogram.types import (BufferedInputFile, CallbackQuery, InlineKeyboardButto
                            InputMediaDocument, Message)
 
 from wot_lot_bot.account import BLITZ, GAMES, WOT, NotWotItem, WotAccount, from_item, games
+from wot_lot_bot.budget import MAX_PICTURES, split
 from wot_lot_bot.config import Settings
 from wot_lot_bot.images import tank_images
 from wot_lot_bot.lolz import LolzClient, LolzError, parse_item_id
@@ -34,9 +36,10 @@ CALLBACK_PREFIX = "lot"
 HELP = (
     "Пришли ссылку на лот World of Tanks или Tanks Blitz с Lolz, например\n"
     "https://lzt.market/123456789/\n"
-    "или просто ID лота. В ответ придут картинки 1280×720 для PayGame "
-    "и текст со статой для описания. Если в лоте аккаунты сразу в двух играх, "
-    "бот спросит, под какую делать картинки."
+    f"или просто ID лота. В ответ придут до {MAX_PICTURES} картинок для PayGame "
+    "(для Blitz — как скрины фильтра танков из игры) и текст со статой для описания. "
+    "Если в лоте аккаунты сразу в двух играх, бот спросит, под какую делать картинки; "
+    "на обе игры картинки делятся поровну."
 )
 
 
@@ -109,15 +112,16 @@ def build_router(settings: Settings, browser: list[str] | None) -> Router:
         return accounts, found
 
     async def make(chat: Message, status: Message, accounts: list[WotAccount]) -> None:
-        for account in accounts:
+        for account, limit in zip(accounts, split(MAX_PICTURES, len(accounts))):
             game = f" {account.game_title}" if len(accounts) > 1 else ""
             await _status(status, f"🖼 Качаю картинки танков{game}: {len(account.tanks)}…")
             images = await tank_images(account.tanks, settings.tank_cache_dir)
-            slides = build_slides(account, images, watermark=settings.watermark)
+            slides = build_slides(account, images, watermark=settings.watermark, limit=limit)
             files = []
             for number, slide in enumerate(slides, 1):
                 await _status(status, f"🎨 Рисую слайды{game}: {number}/{len(slides)}")
-                files.append((slide.name, await render(slide.html, browser=browser)))
+                files.append((slide.name, await render(slide.html, browser=browser,
+                                                       width=slide.width, height=slide.height)))
 
             await _status(status, "📤 Отправляю…")
             await _send_files(chat, files)

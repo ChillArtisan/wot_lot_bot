@@ -1,0 +1,169 @@
+/* Tanks Blitz tank filter, as the game draws it on a 1920x886 phone screen.
+   Sizes and colours are taken from real screenshots (November 2026 client);
+   the page is zoomed to the 2340x1080 picture in the template. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 886px; overflow: hidden; background: #1d2a34; }
+body {
+  position: relative;
+  font-family: 'Jost', sans-serif;
+  color: #fff;
+  -webkit-font-smoothing: antialiased;
+}
+svg.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* The garage behind the filter: its big shapes, blurred and dimmed. Offsets
+   carry the scene's 80px bleed, which keeps the blur from fading at the edges. */
+.bg { position: absolute; inset: 0; overflow: hidden; }
+.scene {
+  position: absolute;
+  inset: -80px;
+  filter: blur(38px);
+  background: linear-gradient(180deg, #3e4d47 0%, #34423d 40%, #27322f 68%, #1e282d 100%);
+}
+.scene > * { position: absolute; }
+.scene .side { left: 80px; top: 0; bottom: 0; width: 242px; background: #19232b; }
+.scene .go { left: 918px; top: 178px; width: 222px; height: 68px; background: #8fe03a; }
+.scene .shop { left: 1780px; top: 80px; width: 88px; height: 88px; background: #f3c51a; }
+.scene .widget { left: 1749px; top: 558px; width: 118px; height: 92px; background: #7556ee; }
+.scene .hero { left: 740px; top: 300px; width: 660px; height: 440px; object-fit: contain; }
+.scene .strip { left: 322px; top: 800px; display: flex; gap: 10px; opacity: .35; }
+.scene .strip svg { width: 233px; height: 160px; }
+.shade { position: absolute; inset: 0; background: rgba(27, 38, 47, .8); }
+
+/* Shapes with a cut top-right and bottom-left corner, outline included:
+   the outline is the element's own background, the fill its ::before. */
+.cut {
+  --c: 9px; --b: 2.5px; --line: #969ba0; --fill: #202c34;
+  position: relative;
+  background: var(--line);
+  clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)));
+}
+.cut::before {
+  --ci: calc(var(--c) - var(--b) * .414);
+  content: "";
+  position: absolute;
+  inset: var(--b);
+  background: var(--fill);
+  clip-path: polygon(0 0, calc(100% - var(--ci)) 0, 100% var(--ci), 100% 100%, var(--ci) 100%, 0 calc(100% - var(--ci)));
+}
+.cut > * { position: relative; }
+
+.close {
+  --c: 10px; --line: #fff; --fill: #3a3549;
+  position: absolute; left: 130px; top: 22px; width: 82px; height: 82px;
+  display: grid; place-items: center;
+}
+.close svg { width: 34px; height: 34px; color: #fff; }
+
+.found {
+  position: absolute; left: 130px; top: 120px;
+  font-size: 25.5px; line-height: 34px; font-weight: 700; letter-spacing: .1px;
+  white-space: nowrap;
+}
+
+/* the row of tank cards */
+.row { position: absolute; left: 0; top: 176px; width: 1920px; height: 160px; }
+.card {
+  --k: #ffffff;
+  position: absolute; top: 0; width: 233px; height: 143px;
+  overflow: hidden;
+  background: #1d2a36;
+}
+.card.prem { --k: #f6b21f; }
+.card.coll { --k: #14acff; }
+.card .flag {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  filter: brightness(.27) saturate(.9);
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 30%, rgba(0, 0, 0, .4) 70%, transparent 94%);
+          mask-image: linear-gradient(180deg, #000 0, #000 30%, rgba(0, 0, 0, .4) 70%, transparent 94%);
+}
+/* the card's navy creeping in from the right and its darker top edge */
+.card::before {
+  content: "";
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(10, 14, 22, .4) 0, rgba(10, 14, 22, 0) 6px),
+    linear-gradient(90deg, rgba(29, 42, 54, 0) 55%, rgba(29, 42, 54, .55) 100%),
+    rgba(29, 42, 54, .26);
+}
+.card .tank {
+  position: absolute; left: -24px; top: -50px; width: 300px; height: 200px;
+  object-fit: contain;
+}
+.card .tank.ph { left: 36px; top: 26px; width: 160px; height: 100px; }
+.card .emblem { position: absolute; left: 6px; top: 5px; width: 36px; height: 31px; color: var(--k); }
+.card .tier {
+  position: absolute; left: 47px; top: 2px;
+  font-size: 27px; line-height: 34px; font-weight: 700; color: var(--k);
+}
+.card .name {
+  position: absolute; left: 8px; right: 7px; bottom: 4px;
+  font-size: 26px; line-height: 32px; font-weight: 700; color: var(--k);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .55);
+}
+.picked { position: absolute; top: 149px; width: 233px; height: 6px; background: #98eb3b; }
+.slot {
+  position: absolute; top: 0; width: 233px; height: 143px;
+  background: #1f2b35;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding-bottom: 14px;
+}
+.slot svg { width: 40px; height: 40px; color: #fff; margin-bottom: 16px; }
+.slot span { font-size: 23px; line-height: 30px; font-weight: 700; }
+
+/* the filter */
+.line { position: absolute; left: 0; right: 0; display: flex; justify-content: center; gap: 22px; }
+.l1 { top: 354px; }
+.l2 { top: 464px; }
+.l3 { top: 574px; }
+.group { display: flex; gap: 13.5px; padding: 12px; background: rgba(4, 10, 16, .13); }
+.flags { gap: 11px; padding: 12px 10px; }
+.btn {
+  width: 64px; height: 64px;
+  display: grid; place-items: center;
+  color: #8f9499; font-size: 23px; line-height: 1; font-weight: 700;
+}
+.btn.on { --line: #97e93b; color: #fff; }
+.btn svg { width: 30px; height: 30px; }
+.btn .laurel { width: 38px; height: 32px; }
+.btn .x { position: absolute; right: 9px; bottom: 9px; width: 16px; height: 16px; }
+.btn.m { font-size: 30px; }
+/* the tank colours keep their colour when picked */
+.btn.k-regular svg, .btn.k-special svg, .btn.k-premium svg, .btn.k-collectible svg { width: 36px; height: 24px; }
+.btn.k-regular { color: #f2f2f2; }
+.btn.k-special { color: #c7ae84; }
+.btn.k-premium { color: #f3b21c; }
+.btn.k-collectible { color: #1ea8f2; }
+.s0 { --s1: #6d7378; --s2: #6d7378; --s3: #6d7378; }
+.s1 { --s1: #f5c022; --s2: #6d7378; --s3: #6d7378; }
+.s2 { --s1: #f5c022; --s2: #f5c022; --s3: #6d7378; }
+.s3 { --s1: #f5c022; --s2: #f5c022; --s3: #f5c022; }
+.bonus { overflow: visible; }
+.badge {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: #f0172d; padding: 2px 5px; gap: 0;
+  font-size: 21px; line-height: 21px; font-weight: 700; color: #fff; white-space: nowrap;
+}
+.badge b { display: flex; align-items: center; gap: 2px; font-weight: 700; }
+.badge svg { width: 18px; height: 18px; }
+.flag-btn { --c: 8px; --b: 0px; width: 86px; height: 64px; overflow: hidden; }
+.flag-btn svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flag-btn::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .08) 0, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, .5) 70%, rgba(0, 0, 0, .72) 100%);
+}
+.flag-btn::before { display: none; }
+
+.wide {
+  --c: 10px; --line: #fff; --fill: #34404a;
+  position: absolute; top: 778px; height: 64px;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  font-size: 21px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
+}
+.wide svg { width: 28px; height: 28px; }
+.wide.off { --line: #8b9095; --fill: #26313a; color: #9ba0a4; }
+.unpin { left: 130px; width: 298px; }
+.random { left: 452px; width: 318px; }
+.clear { left: 1488px; width: 302px; }

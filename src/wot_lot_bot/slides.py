@@ -1,16 +1,19 @@
-"""Slides of a lot, styled after the game's own hangar screens.
+"""Slides of a World of Tanks lot, styled after the game's own hangar screens.
 
 Sheet 1 is the hangar: currencies in the top bar, account stats, the tank
 tally and a carousel of showcase tanks. The next sheets list the tier X–XI
 tanks, the premium tanks and the whole hangar as carousel cards over the
-nation's flag. Every sheet carries the shop's tag. World of Tanks and Tanks
-Blitz share the layout under their own palette and font (`theme-wot`,
-`theme-blitz`); a Blitz set is named `blitz-*.png` so both sets of a
-two-game lot can sit side by side.
+nation's flag. Every sheet carries the shop's tag. A lot gets at most
+`budget.MAX_PICTURES` sheets (PayGame's limit): the sections share them in
+turn, each showing its best tanks first.
+
+Tanks Blitz lots get screenshot-like pictures instead, see `blitz_screens`;
+their files are named `blitz-*.png` so both sets of a two-game lot can sit
+side by side. The theme-blitz styles below are no longer used by the bot.
 
 Each slide is a self-contained HTML page (fonts and pictures inlined) sized
-1280x720 for `render.render`. The Lolz item ID is never printed: the slides
-go to another marketplace.
+for `render.render`. The Lolz item ID is never printed: the slides go to
+another marketplace.
 """
 from __future__ import annotations
 
@@ -24,7 +27,8 @@ from urllib.parse import quote
 from jinja2 import Environment, FileSystemLoader
 
 from wot_lot_bot.account import BLITZ, NATIONS, Tank, WotAccount
-from wot_lot_bot.render import CSP
+from wot_lot_bot.budget import MAX_PICTURES, allocate
+from wot_lot_bot.render import CSP, HEIGHT, WIDTH
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = PACKAGE_DIR / "templates"
@@ -46,7 +50,8 @@ _UNICODE_RANGES = {
     "latin": ("U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,"
               "U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"),
 }
-_FAMILIES = {"pt-sans-narrow": "PT Sans Narrow", "montserrat": "Montserrat"}
+_FAMILIES = {"pt-sans-narrow": "PT Sans Narrow", "montserrat": "Montserrat", "jost": "Jost"}
+SLIDE_FONTS = ("pt-sans-narrow", "montserrat")
 
 # Russian nation name → the flag class of a card (`n-usa`); Blitz has Europe.
 NATION_CODES = {name: code for code, name in NATIONS.items()} | {"Европа": "europe"}
@@ -68,17 +73,23 @@ MACHINES = ("машина", "машины", "машин")
 class Slide:
     name: str
     html: str
+    width: int = WIDTH
+    height: int = HEIGHT
 
 
 @lru_cache
-def fonts_css() -> str:
+def fonts_css(families: tuple[str, ...] = SLIDE_FONTS) -> str:
+    """@font-face rules of the bundled `families` (file-name stems: "pt-sans-narrow")."""
     rules = []
     for path in sorted((ASSETS_DIR / "fonts").glob("*.woff2")):
         # pt-sans-narrow-cyrillic-700-normal
         *family, subset, weight, style = path.stem.split("-")
+        family = "-".join(family)
+        if family not in families:
+            continue
         encoded = base64.b64encode(path.read_bytes()).decode("ascii")
         rules.append(
-            f"@font-face{{font-family:'{_FAMILIES['-'.join(family)]}';font-style:{style};"
+            f"@font-face{{font-family:'{_FAMILIES[family]}';font-style:{style};"
             f"font-weight:{weight};font-display:block;"
             f"src:url(data:font/woff2;base64,{encoded}) format('woff2');"
             f"unicode-range:{_UNICODE_RANGES[subset]}}}"
@@ -87,7 +98,7 @@ def fonts_css() -> str:
 
 
 @lru_cache
-def _env() -> Environment:
+def environment() -> Environment:
     return Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=True,
                        trim_blocks=True, lstrip_blocks=True)
 
@@ -212,7 +223,14 @@ def _cover_context(account: WotAccount, images: dict[int, str], now: datetime) -
 
 
 def build_slides(account: WotAccount, images: dict[int, str], *, watermark: str = "",
-                 now: datetime | None = None) -> list[Slide]:
+                 now: datetime | None = None, limit: int = MAX_PICTURES) -> list[Slide]:
+    """At most `limit` pictures of the account; a Tanks Blitz one gets game screenshots."""
+    if account.game == BLITZ:
+        from wot_lot_bot.blitz_screens import build_screens  # it builds on this module
+
+        return build_screens(account, images, limit=limit)
+    if limit <= 0:
+        return []
     now = now or datetime.now(timezone.utc)
     pages: list[tuple[str, str, dict]] = [("cover", "cover.html.j2", _cover_context(account, images, now))]
     # Big 4x3 cards while a section fits in two sheets, dense small cards beyond.
@@ -223,8 +241,12 @@ def build_slides(account: WotAccount, images: dict[int, str], *, watermark: str 
         ("premium", "Премиум техника", account.premiums, premium_grid),
         ("hangar", "Вся техника в ангаре", account.tanks, hangar_grid),
     )
-    for key, title, tanks, grid in sections:
-        chunks = _chunks(tanks, _size(grid))
+    every = [_chunks(tanks, _size(grid)) for _, _, tanks, grid in sections]
+    given = allocate([len(chunks) for chunks in every], limit - 1)
+    for (key, title, tanks, grid), chunks, shown in zip(sections, every, given):
+        if shown < len(chunks):
+            # Out of pictures: the section's best tanks (they come first) over the sheets it got.
+            chunks = _chunks(tanks[:shown * _size(grid)], _size(grid))
         dense = grid is not BIG_GRID
         for number, chunk in enumerate(chunks, 1):
             chips = [f"{len(tanks)} {plural(len(tanks), MACHINES)}"]
@@ -242,11 +264,10 @@ def build_slides(account: WotAccount, images: dict[int, str], *, watermark: str 
 
     base = {"csp": CSP, "fonts_css": fonts_css(),
             "css": (ASSETS_DIR / "slide.css").read_text(encoding="utf-8"),
-            "theme": "blitz" if account.game == BLITZ else "wot", "game_title": account.game_title,
+            "theme": "wot", "game_title": account.game_title,
             "tag": _tag(watermark), "sheet_total": len(pages)}
-    prefix = "blitz-" if account.game == BLITZ else ""
     slides = []
     for index, (name, template, context) in enumerate(pages, 1):
-        html = _env().get_template(template).render(**base, **context, sheet=index)
-        slides.append(Slide(name=f"{prefix}{index:02d}-{name}.png", html=html))
+        html = environment().get_template(template).render(**base, **context, sheet=index)
+        slides.append(Slide(name=f"{index:02d}-{name}.png", html=html))
     return slides

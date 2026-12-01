@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{ csp }}">
+<style>
+{{ fonts_css | safe }}
+{{ css | safe }}
+html { zoom: {{ zoom }}; }
+</style>
+</head>
+<body>
+{{ defs | safe }}
+<div class="bg">
+  <div class="scene">
+    <i class="side"></i><i class="go"></i><i class="shop"></i><i class="widget"></i>
+    {% if hero_image %}<img class="hero" src="{{ hero_image }}" alt="">{% endif %}
+    <div class="strip">{% for flag in strip %}<svg><use href="#f-{{ flag }}"/></svg>{% endfor %}</div>
+  </div>
+  <div class="shade"></div>
+</div>
+
+<div class="close cut"><svg><use href="#i-close"/></svg></div>
+<div class="found">Найдено подходящих танков: {{ count }}</div>
+
+<div class="row">
+  {% for c in cards %}
+  <div class="card{% if c.kind %} {{ c.kind }}{% endif %}" style="left: {{ c.left }}px">
+    <svg class="flag"><use href="#f-{{ c.flag }}"/></svg>
+    <img class="tank{% if c.placeholder %} ph{% endif %}" src="{{ c.image }}" alt="">
+    <svg class="emblem"><use href="#e-type"/></svg>
+    <span class="tier">{{ c.tier }}</span>
+    <span class="name">{{ c.name }}</span>
+  </div>
+  {% if c.picked %}<i class="picked" style="left: {{ c.left }}px"></i>{% endif %}
+  {% endfor %}
+  {% if slot_left is not none %}
+  <div class="slot" style="left: {{ slot_left }}px"><svg><use href="#i-plus"/></svg><span>Купить слот</span></div>
+  {% endif %}
+</div>
+
+<div class="line l1">
+  <div class="group">
+    {% for tier in tiers %}<div class="btn cut{% if tier.on %} on{% endif %}"><span>{{ tier.label }}</span></div>{% endfor %}
+  </div>
+  <div class="group">
+    <div class="btn cut bonus"><span class="badge"><b>×2<svg><use href="#i-star"/></svg></b></span></div>
+    <div class="btn cut bonus"><span class="badge"><b>×5<svg><use href="#i-star"/></svg></b><b>×2<svg><use href="#i-coin"/></svg></b></span></div>
+    <div class="btn cut bonus"><span class="badge"><b>×10<svg><use href="#i-star"/></svg></b></span></div>
+  </div>
+</div>
+
+<div class="line l2">
+  <div class="group">
+    {% for icon in ("lt", "mt", "ht", "td") %}<div class="btn cut"><svg><use href="#i-{{ icon }}"/></svg></div>{% endfor %}
+  </div>
+  <div class="group"><div class="btn cut"><svg><use href="#i-pin"/></svg></div></div>
+  <div class="group">
+    <div class="btn cut"><svg class="laurel"><use href="#i-laurel"/></svg></div>
+    <div class="btn cut"><svg class="laurel"><use href="#i-laurel"/></svg><svg class="x"><use href="#i-cross"/></svg></div>
+  </div>
+  <div class="group">
+    {% for level in range(4) %}<div class="btn cut s{{ level }}"><svg><use href="#i-stripes"/></svg></div>{% endfor %}
+  </div>
+  <div class="group">
+    {% for kind in kinds %}<div class="btn cut k-{{ kind.name }}{% if kind.on %} on{% endif %}"><svg><use href="#i-tank"/></svg></div>{% endfor %}
+  </div>
+</div>
+
+<div class="line l3">
+  <div class="group flags">
+    {% for flag in flags %}<div class="flag-btn cut"><svg><use href="#f-{{ flag }}"/></svg></div>{% endfor %}
+  </div>
+  <div class="group">
+    <div class="btn cut m"><span>M</span></div>
+    <div class="btn cut m"><span>M</span><svg class="x"><use href="#i-cross"/></svg></div>
+  </div>
+</div>
+
+<div class="wide cut off unpin"><span>Открепить танки</span><svg><use href="#i-unpin"/></svg></div>
+<div class="wide cut random"><span>Выбрать случайно</span><svg><use href="#i-dice"/></svg></div>
+<div class="wide cut clear{% if not filtered %} off{% endif %}"><span>Очистить фильтр</span><svg><use href="#i-trash"/></svg></div>
+</body>
+</html>

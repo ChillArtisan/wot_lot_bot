@@ -31,7 +31,7 @@ async def main(fixture: Path, out_dir: Path) -> None:
         images = await tank_images(account.tanks, settings.tank_cache_dir)
         print(f"{account.game_title}: {len(account.tanks)} tanks, {len(images)} pictures")
         for slide in build_slides(account, images, watermark=settings.watermark or "SHOP NAME"):
-            data = await render(slide.html, browser=browser)
+            data = await render(slide.html, browser=browser, width=slide.width, height=slide.height)
             (out_dir / slide.name).write_bytes(data)
             (out_dir / slide.name).with_suffix(".html").write_text(slide.html, encoding="utf-8")
             print(slide.name, "x".join(map(str, png_size(data))))

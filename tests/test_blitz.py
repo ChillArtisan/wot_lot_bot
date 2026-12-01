@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -132,9 +133,12 @@ def test_merged_item_has_both_games(merged):
 def test_two_games_give_two_sets_of_slides(merged):
     sets = [build_slides(from_item(merged, game), {}, now=NOW) for game in games(merged)]
     wot_names, blitz_names = ({s.name for s in slides} for slides in sets)
-    assert "01-cover.png" in wot_names and "blitz-01-cover.png" in blitz_names
+    assert "01-cover.png" in wot_names and "blitz-01-all.png" in blitz_names
+    assert all(name.startswith("blitz-") for name in blitz_names)
     assert not wot_names & blitz_names
-    assert "World of Tanks Blitz" in sets[1][0].html and "World of Tanks Blitz" not in sets[0][0].html
+    # WoT keeps its slides; Blitz gets the game's tank filter screen.
+    assert "World of Tanks" in sets[0][0].html
+    assert "Найдено подходящих танков: 2" in sets[1][0].html
 
 
 def test_merged_item_without_wot_battles_is_blitz_only(merged):
@@ -154,24 +158,23 @@ def test_scrub_keeps_blitz_fields_only(merged):
 
 def test_blitz_slides(raw):
     slides = build_slides(from_item(raw), {}, watermark="SHOP", now=NOW)
+    # 64 tanks: X (16) and premium/collectible (26) whole, tiers IX and VIII
+    # get the two pictures left, the garage shows its first page only.
     assert [s.name for s in slides] == [
-        "blitz-01-cover.png", "blitz-02-tops-1.png", "blitz-03-tops-2.png",
-        "blitz-04-premium-1.png", "blitz-05-premium-2.png", "blitz-06-hangar-1.png",
-        "blitz-07-hangar-2.png"]
-    cover = slides[0].html
-    assert "<h1>Tanks Blitz</h1>" in cover and "theme-blitz" in cover
-    assert "Серебро" in cover and "Кредиты" not in cover
-    assert "Игровой клиент" not in cover
+        "blitz-01-all.png", "blitz-02-x-1.png", "blitz-03-x-2.png", "blitz-04-x-3.png",
+        "blitz-05-prem-1.png", "blitz-06-prem-2.png", "blitz-07-prem-3.png", "blitz-08-prem-4.png",
+        "blitz-09-ix.png", "blitz-10-viii.png"]
+    found = [s.html.split("Найдено подходящих танков: ")[1].split("<")[0] for s in slides]
+    assert found == ["64", "16", "16", "16", "26", "26", "26", "26", "11", "17"]
     for slide in slides:
+        assert (slide.width, slide.height) == (2340, 1080)
         assert SECRET not in slide.html
         assert "987654321" not in slide.html
-        assert "SHOP" in slide.html
-    hangar = "".join(s.html for s in slides if "hangar" in s.name)
-    assert hangar.count('class="mark">колл<') == 3
-    assert hangar.count('class="mark">прем<') == 23
-    # A premium sheet tags nothing: all of it is premium, and no collectible is.
-    premium = "".join(s.html for s in slides if "premium" in s.name)
-    assert 'class="mark"' not in premium
+        # A screenshot carries no shop tag.
+        assert "SHOP" not in slide.html
+    premium = "".join(s.html for s in slides if "-prem-" in s.name)
+    collectibles = set(re.findall(r'class="card coll".*?class="name">([^<]+)<', premium, re.S))
+    assert collectibles == {"VK 72.01 (K)", "Waffenträger auf Pz. IV", "Spähpanzer Ru 251"}
 
 
 def test_blitz_lot_text(raw):
