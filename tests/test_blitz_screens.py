@@ -1,12 +1,15 @@
+import base64
+import io
 import json
 import re
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from wot_lot_bot.account import BLITZ, from_item
-from wot_lot_bot.blitz_screens import (ALL, FIRST_PAGE, PAGE, ROW_START, SCROLLED_START, TOP, VALUE,
-                                       build_screens, nation_code, pages, plan)
+from wot_lot_bot.blitz_screens import (ALL, DAILY_XP, FIRST_PAGE, PAGE, ROW_START, SCROLLED_START, TANK_BOX, TOP,
+                                       VALUE, build_screens, nation_code, opaque_box, pages, plan, tank_place)
 from wot_lot_bot.budget import MAX_PICTURES, allocate, split
 from wot_lot_bot.slides import build_slides
 
@@ -98,8 +101,32 @@ def test_counts_trust_the_api_when_the_list_is_short():
 def test_nothing_made_up_on_screen():
     item = json.loads((FIXTURES / "synthetic_blitz_item.json").read_text(encoding="utf-8"))
     for slide in build_slides(from_item(item), {}):
+        # Restorable tanks and free slots are not in the item: their counts stay off.
         assert "Можно вернуть" not in slide.html and "Свободных" not in slide.html
-        assert "×5" not in slide.html.split('<div class="row">')[1].split('<div class="line l1">')[0]
+        row = slide.html.split('<div class="row">')[1].split('<div class="line l1">')[0]
+        # Every card wears the daily XP plate of a tank not played today, as in the game.
+        assert row.count(f'class="xp">×{DAILY_XP}<') == row.count('<div class="card')
+
+
+def test_tanks_are_fitted_into_the_card():
+    # A 40x20 tank in a 100x80 picture: scaled up into the card's tank box.
+    image = Image.new("RGBA", (100, 80))
+    image.paste((90, 90, 90, 255), (30, 50, 70, 70))
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG")
+    uri = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+    assert opaque_box(uri) == (100, 80, 30, 50, 70, 70)
+    left, top, right, bottom = TANK_BOX
+    place = dict(part.split(": ") for part in tank_place(uri).split("; "))
+    scale = min((right - left) / 40, (bottom - top) / 20)
+    assert float(place["width"].removesuffix("px")) == pytest.approx(100 * scale, abs=0.1)
+    # The tank's bottom sits on the box's bottom.
+    assert float(place["top"].removesuffix("px")) + 70 * scale == pytest.approx(bottom, abs=0.1)
+    # No transparency (or not a raster picture): the CSS default applies.
+    buffer = io.BytesIO()
+    Image.new("RGB", (10, 10)).save(buffer, "JPEG")
+    assert tank_place("data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode()) == ""
+    assert tank_place("data:image/svg+xml;utf8,%3Csvg%3E") == ""
 
 
 def test_short_row_ends_with_the_slot_tile():

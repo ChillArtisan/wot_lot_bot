@@ -8,3 +8,5 @@ python-dotenv>=1.0,<2.0
 Jinja2>=3.1,<4.0
 pytest>=8.2,<9.0
 pytest-asyncio>=0.23,<1.0
+# tank outlines in the Blitz screens
+pillow>=11,<14

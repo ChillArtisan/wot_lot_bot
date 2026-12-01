@@ -13,9 +13,8 @@ html { zoom: {{ zoom }}; }
 {{ defs | safe }}
 <div class="bg">
   <div class="scene">
-    <i class="side"></i><i class="go"></i><i class="shop"></i><i class="widget"></i>
+    <i class="side"></i><i class="go"></i><i class="shop"></i><i class="widget"></i><i class="carousel"></i>
     {% if hero_image %}<img class="hero" src="{{ hero_image }}" alt="">{% endif %}
-    <div class="strip">{% for flag in strip %}<svg><use href="#f-{{ flag }}"/></svg>{% endfor %}</div>
   </div>
   <div class="shade"></div>
 </div>
@@ -26,16 +25,23 @@ html { zoom: {{ zoom }}; }
 <div class="row">
   {% for c in cards %}
   <div class="card{% if c.kind %} {{ c.kind }}{% endif %}" style="left: {{ c.left }}px">
-    <svg class="flag"><use href="#f-{{ c.flag }}"/></svg>
-    <img class="tank{% if c.placeholder %} ph{% endif %}" src="{{ c.image }}" alt="">
+    <svg class="topo"><use href="#topo"/></svg>
+    <svg class="flag"><use href="#{{ c.flag }}"/></svg>
+    <i class="veil"></i>
+    <img class="tank{% if c.placeholder %} ph{% endif %}" src="{{ c.image }}" alt=""{% if c.place %} style="{{ c.place }}"{% endif %}>
     <svg class="emblem"><use href="#e-type"/></svg>
     <span class="tier">{{ c.tier }}</span>
+    <span class="xp">×{{ xp }}<svg><use href="#i-star"/></svg></span>
     <span class="name">{{ c.name }}</span>
   </div>
   {% if c.picked %}<i class="picked" style="left: {{ c.left }}px"></i>{% endif %}
   {% endfor %}
   {% if slot_left is not none %}
-  <div class="slot" style="left: {{ slot_left }}px"><svg><use href="#i-plus"/></svg><span>Купить слот</span></div>
+  <div class="slot" style="left: {{ slot_left }}px">
+    <svg class="topo"><use href="#topo"/></svg>
+    <svg class="plus"><use href="#i-plus"/></svg>
+    <span>Купить слот</span>
+  </div>
   {% endif %}
 </div>
 
@@ -45,8 +51,11 @@ html { zoom: {{ zoom }}; }
   </div>
   <div class="group">
     <div class="btn cut bonus"><span class="badge"><b>×2<svg><use href="#i-star"/></svg></b></span></div>
-    <div class="btn cut bonus"><span class="badge"><b>×5<svg><use href="#i-star"/></svg></b><b>×2<svg><use href="#i-coin"/></svg></b></span></div>
-    <div class="btn cut bonus"><span class="badge"><b>×10<svg><use href="#i-star"/></svg></b></span></div>
+    <div class="btn cut bonus"><span class="badge">
+      <svg class="bolt"><use href="#i-bolt"/></svg><i class="tri"></i><i class="ring"></i>
+      <b>×5<svg><use href="#i-star"/></svg></b><b>×2<svg><use href="#i-coin"/></svg></b>
+    </span></div>
+    <div class="btn cut bonus"><span class="badge"><b>×{{ xp }}<svg><use href="#i-star"/></svg></b></span></div>
   </div>
 </div>
 
@@ -54,13 +63,13 @@ html { zoom: {{ zoom }}; }
   <div class="group">
     {% for icon in ("lt", "mt", "ht", "td") %}<div class="btn cut"><svg><use href="#i-{{ icon }}"/></svg></div>{% endfor %}
   </div>
-  <div class="group"><div class="btn cut"><svg><use href="#i-pin"/></svg></div></div>
+  <div class="group"><div class="btn cut"><svg class="pin"><use href="#i-pin"/></svg></div></div>
   <div class="group">
     <div class="btn cut"><svg class="laurel"><use href="#i-laurel"/></svg></div>
     <div class="btn cut"><svg class="laurel"><use href="#i-laurel"/></svg><svg class="x"><use href="#i-cross"/></svg></div>
   </div>
   <div class="group">
-    {% for level in range(4) %}<div class="btn cut s{{ level }}"><svg><use href="#i-stripes"/></svg></div>{% endfor %}
+    {% for level in range(4) %}<div class="btn cut stripes s{{ level }}"><svg><use href="#i-stripes"/></svg></div>{% endfor %}
   </div>
   <div class="group">
     {% for kind in kinds %}<div class="btn cut k-{{ kind.name }}{% if kind.on %} on{% endif %}"><svg><use href="#i-tank"/></svg></div>{% endfor %}
@@ -72,8 +81,8 @@ html { zoom: {{ zoom }}; }
     {% for flag in flags %}<div class="flag-btn cut"><svg><use href="#f-{{ flag }}"/></svg></div>{% endfor %}
   </div>
   <div class="group">
-    <div class="btn cut m"><span>M</span></div>
-    <div class="btn cut m"><span>M</span><svg class="x"><use href="#i-cross"/></svg></div>
+    <div class="btn cut"><svg class="m"><use href="#i-m"/></svg></div>
+    <div class="btn cut"><svg class="m"><use href="#i-m"/></svg><svg class="x"><use href="#i-cross"/></svg></div>
   </div>
 </div>
 

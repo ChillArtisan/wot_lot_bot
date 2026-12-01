@@ -13,14 +13,23 @@ nations. What the item does not hold is left out rather than made up: the
 daily XP badges on the cards, restorable tanks, free slots. Vehicle types are
 not in the item either, so every card carries the same type mark.
 
+The game fits every tank, a tier I tankette or a Maus, into the same box of
+its card; the pictures Lolz links to draw tanks to scale, so each one is
+measured by its opaque pixels and fitted the same way.
+
 A page is laid out in CSS pixels of the 1920x886 screen that PayGame shows and
 zoomed to 2340x1080, the size of a 19.5:9 phone screenshot. The Lolz item ID
 is never printed: the pictures go to another marketplace.
 """
 from __future__ import annotations
 
+import base64
+import binascii
+import io
 from dataclasses import dataclass
 from functools import lru_cache
+
+from PIL import Image, UnidentifiedImageError
 
 from wot_lot_bot.account import ROMAN, TOP_TIER, Tank, WotAccount
 from wot_lot_bot.budget import MAX_PICTURES, allocate
@@ -36,7 +45,11 @@ SCROLLED_START = 5   # x of the first card of a scrolled row
 CARD_STEP = 243      # a card is 233 wide, then a 10 gap
 FIRST_PAGE = 7       # cards wholly on screen in an unscrolled row; the 8th peeks in
 PAGE = 8             # cards on screen in a scrolled row
-GARAGE_STRIP = 7     # cards of the garage carousel under the blur
+TANK_BOX = (-2, 6, 204, 126)  # where a card puts its tank: left, top, right, bottom
+OPAQUE = 24                   # alpha above which a pixel belongs to the tank
+# The daily XP plate on every card and its filter button. The game shows it on
+# each tank not played that day: every tank of an idle account.
+DAILY_XP = 5
 
 # Blitz keeps the nation in bits 4-7 of a tank_id, see account._blitz_nation;
 # 7 is the crossover vehicles' "other" nation.
@@ -176,11 +189,48 @@ def _css() -> str:
     return (ASSETS_DIR / "blitz.css").read_text(encoding="utf-8")
 
 
+@lru_cache(maxsize=1024)
+def opaque_box(uri: str) -> tuple[int, int, int, int, int, int] | None:
+    """(width, height, left, top, right, bottom) of the tank in a `data:` picture.
+
+    None for a picture without transparency or one Pillow cannot read (SVG).
+    """
+    try:
+        data = base64.b64decode(uri.split(",", 1)[1])
+        with Image.open(io.BytesIO(data)) as image:
+            if image.mode not in ("RGBA", "LA", "PA") and "transparency" not in image.info:
+                return None
+            alpha = image.convert("RGBA").getchannel("A")
+            box = alpha.point(lambda a: 255 if a > OPAQUE else 0).getbbox()
+            return (image.width, image.height, *box) if box else None
+    except (IndexError, ValueError, binascii.Error, OSError, UnidentifiedImageError):
+        return None
+
+
+def tank_place(uri: str) -> str:
+    """Inline style that fits the tank of `uri` into TANK_BOX; "" leaves the picture to the CSS."""
+    box = opaque_box(uri)
+    if not box:
+        return ""
+    width, height, x0, y0, x1, y1 = box
+    left, top, right, bottom = TANK_BOX
+    scale = min((right - left) / (x1 - x0), (bottom - top) / (y1 - y0))
+    x = left + ((right - left) - (x1 - x0) * scale) / 2 - x0 * scale
+    y = bottom - y1 * scale
+    return f"left: {x:.1f}px; top: {y:.1f}px; width: {width * scale:.1f}px; height: {height * scale:.1f}px"
+
+
+def _card_flag(nation: str) -> str:
+    """Symbol of a card's backdrop: the Soviet emblem sits lower-left there than on the filter button."""
+    return "c-ussr" if nation == "ussr" else f"f-{nation}"
+
+
 def _cards(page: Page, images: dict[int, str], picked: Tank | None) -> list[dict]:
     return [
         {"left": page.start + index * CARD_STEP, "name": tank.name, "tier": tank.tier_roman,
-         "kind": _CARD_CLASS[kind(tank)], "flag": nation_code(tank),
+         "kind": _CARD_CLASS[kind(tank)], "flag": _card_flag(nation_code(tank)),
          "image": images.get(tank.tank_id, PLACEHOLDER), "placeholder": tank.tank_id not in images,
+         "place": tank_place(images[tank.tank_id]) if tank.tank_id in images else "",
          "picked": tank == picked}
         for index, tank in enumerate(page.tanks)
     ]
@@ -193,8 +243,7 @@ def build_screens(account: WotAccount, images: dict[int, str], *,
     base = {
         "csp": CSP, "fonts_css": fonts_css(("jost",)), "css": _css(), "defs": _defs(), "zoom": ZOOM,
         "hero_image": images.get(hero.tank_id, "") if hero else "",
-        "strip": [nation_code(tank) for tank in ordered[:GARAGE_STRIP]],
-        "flags": FLAGS,
+        "flags": FLAGS, "xp": DAILY_XP,
     }
     slides = []
     for index, screen in enumerate(plan(account, limit), 1):
